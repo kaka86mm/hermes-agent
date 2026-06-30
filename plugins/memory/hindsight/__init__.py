@@ -1295,6 +1295,18 @@ class HindsightMemoryProvider(MemoryProvider):
             user=self._user_id,
             session=self._session_id,
         )
+        # --- PATCH: default user bank for identity-less entries (API/CLI) ---
+        # When a template is active, entries with no user identity (e.g. api_server)
+        # collapse {user} to empty and fall to the static fallback. Override that
+        # with HINDSIGHT_DEFAULT_USER_BANK so identity-less entries share a chosen
+        # bank instead of polluting the generic fallback bank. Feishu/IM entries
+        # (which carry a real user) are unaffected.
+        if self._bank_id_template and not self._user_id:
+            import os as _os
+            _default_user_bank = _os.environ.get("HINDSIGHT_DEFAULT_USER_BANK", "").strip()
+            if _default_user_bank:
+                self._bank_id = _default_user_bank
+        # --- END PATCH ---
         budget = self._config.get("recall_budget") or self._config.get("budget") or banks.get("budget", "mid")
         self._budget = budget if budget in _VALID_BUDGETS else "mid"
 
